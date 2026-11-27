@@ -1,0 +1,6 @@
+@Flutterdex.Api_HostAddress = http://localhost:5178
+
+GET {{Flutterdex.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
