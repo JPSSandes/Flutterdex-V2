@@ -1,0 +1,15 @@
+services:
+  banco:
+    image: postgres:17-alpine
+    container_name: flutterdex-banco
+    environment:
+      POSTGRES_USER: flutterdex
+      POSTGRES_PASSWORD: flutterdex123
+      POSTGRES_DB: flutterdex
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - dados_banco:/var/lib/postgresql/data
+
+volumes:
+  dados_banco:
