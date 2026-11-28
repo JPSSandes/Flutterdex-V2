@@ -27,6 +27,8 @@ using (var escopo = app.Services.CreateScope())
     DadosIniciais.Carregar(banco, caminhoJson);
 }
 
+app.UseStaticFiles();
+
 app.MapControllers();
 
 app.Run();

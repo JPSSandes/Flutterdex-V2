@@ -2,6 +2,7 @@ services:
   banco:
     image: postgres:17-alpine
     container_name: flutterdex-banco
+    restart: unless-stopped
     environment:
       POSTGRES_USER: flutterdex
       POSTGRES_PASSWORD: flutterdex123
@@ -10,6 +11,23 @@ services:
       - "127.0.0.1:5432:5432"
     volumes:
       - dados_banco:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U flutterdex -d flutterdex"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: ./backend
+    container_name: flutterdex-api
+    restart: unless-stopped
+    depends_on:
+      banco:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__Banco: "Host=banco;Port=5432;Database=flutterdex;Username=flutterdex;Password=flutterdex123"
+    ports:
+      - "127.0.0.1:5000:8080"
 
 volumes:
   dados_banco:
