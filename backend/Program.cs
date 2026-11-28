@@ -1,4 +1,6 @@
 using System.Text.Json;
+using Flutterdex.Api.Data;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -10,9 +12,21 @@ builder.Services
             JsonNamingPolicy.SnakeCaseLower;
     });
 
+builder.Services.AddDbContext<AppDbContext>(opcoes =>
+    opcoes.UseNpgsql(builder.Configuration.GetConnectionString("Banco")));
+
 var app = builder.Build();
 
-app.MapControllers();
+using (var escopo = app.Services.CreateScope())
+{
+    var banco = escopo.ServiceProvider.GetRequiredService<AppDbContext>();
+    banco.Database.EnsureCreated();
 
+    var caminhoJson = Path.Combine(
+        app.Environment.ContentRootPath, "Data", "pokemons.json");
+    DadosIniciais.Carregar(banco, caminhoJson);
+}
+
+app.MapControllers();
 
 app.Run();
