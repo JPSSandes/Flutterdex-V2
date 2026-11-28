@@ -1,17 +1,39 @@
 import 'dart:convert';
 
-import 'package:flutter/services.dart';
+import 'package:http/http.dart' as http;
 
+import '../models/pagina_pokemons.dart';
 import '../models/pokemon.dart';
+import 'api_config.dart';
 
 class PokemonService {
-  Future<List<Pokemon>> buscarTodos() async {
-    final texto = await rootBundle.loadString('assets/data/pokemons.json');
+  Future<PaginaPokemons> buscarPagina({
+    int pagina = 1,
+    int tamanho = 10,
+  }) async {
+    final url = Uri.parse(
+      '${ApiConfig.urlBase}/api/pokemons?pagina=$pagina&tamanho=$tamanho',
+    );
 
-    final dados = jsonDecode(texto);
+    final resposta = await http.get(url);
 
-    final lista = dados['pokemons'] as List<dynamic>;
+    if (resposta.statusCode != 200) {
+      throw Exception('A API respondeu com erro ${resposta.statusCode}.');
+    }
 
-    return lista.map((item) => Pokemon.fromJson(item)).toList();
+    final dados = jsonDecode(utf8.decode(resposta.bodyBytes));
+    return PaginaPokemons.fromJson(dados);
+  }
+
+  Future<Pokemon> buscarPorId(int id) async {
+    final url = Uri.parse('${ApiConfig.urlBase}/api/pokemons/$id');
+    final resposta = await http.get(url);
+
+    if (resposta.statusCode != 200) {
+      throw Exception('A API respondeu com erro ${resposta.statusCode}.');
+    }
+
+    final dados = jsonDecode(utf8.decode(resposta.bodyBytes));
+    return Pokemon.fromJson(dados);
   }
 }

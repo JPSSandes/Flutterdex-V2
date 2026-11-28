@@ -1,14 +1,93 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../services/navegacao.dart';
-import '../services/sessao.dart';
 import '../models/pokemon.dart';
+import '../services/navegacao.dart';
+import '../services/pokemon_service.dart';
+import '../services/sessao.dart';
 
-class TelaDetalhes extends StatelessWidget {
+class TelaDetalhes extends StatefulWidget {
+  final int id;
+
+  const TelaDetalhes({super.key, required this.id});
+
+  @override
+  State<TelaDetalhes> createState() => _TelaDetalhesState();
+}
+
+class _TelaDetalhesState extends State<TelaDetalhes> {
+  late Future<Pokemon> _futuro;
+
+  @override
+  void initState() {
+    super.initState();
+    _futuro = PokemonService().buscarPorId(widget.id);
+  }
+
+  void _tentarDeNovo() {
+    setState(() {
+      _futuro = PokemonService().buscarPorId(widget.id);
+    });
+  }
+
+  AppBar _barraSimples(BuildContext context) {
+    return AppBar(
+      title: const Text('Detalhes'),
+      leading: IconButton(
+        icon: const Icon(Icons.arrow_back),
+        onPressed: () => context.read<Navegacao>().voltar(),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<Pokemon>(
+      future: _futuro,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return Scaffold(
+            appBar: _barraSimples(context),
+            body: const Center(child: CircularProgressIndicator()),
+          );
+        }
+
+        if (snapshot.hasError) {
+          return Scaffold(
+            appBar: _barraSimples(context),
+            body: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Não foi possível carregar o pokémon.\n\n'
+                      '${snapshot.error}',
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 16),
+                    ElevatedButton(
+                      onPressed: _tentarDeNovo,
+                      child: const Text('Tentar de novo'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }
+
+        return _DetalhesPokemon(pokemon: snapshot.data!);
+      },
+    );
+  }
+}
+
+class _DetalhesPokemon extends StatelessWidget {
   final Pokemon pokemon;
 
-  const TelaDetalhes({super.key, required this.pokemon});
+  const _DetalhesPokemon({required this.pokemon});
 
   String _formatarNumero(int id) {
     return '#${id.toString().padLeft(3, '0')}';
@@ -85,9 +164,7 @@ class TelaDetalhes extends StatelessWidget {
         title: const Text('Detalhes'),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          onPressed: () {
-            context.read<Navegacao>().voltar();
-          },
+          onPressed: () => context.read<Navegacao>().voltar(),
         ),
         actions: [
           Consumer<Sessao>(
@@ -121,7 +198,13 @@ class TelaDetalhes extends StatelessWidget {
               ),
               child: Column(
                 children: [
-                  Image.asset(pokemon.imagem, width: 220),
+                  Image.network(
+                    pokemon.imagem,
+                    width: 220,
+                    height: 220,
+                    errorBuilder: (context, erro, pilha) =>
+                        const Icon(Icons.broken_image, size: 96),
+                  ),
                   const SizedBox(height: 8),
                   Text(
                     _formatarNumero(pokemon.id),
@@ -144,7 +227,6 @@ class TelaDetalhes extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _cartao(context, 'Pokédex', [Text(pokemon.entrada)]),
-
                   _cartao(context, 'Evolução', [
                     Text('Estágio ${evolucao.estagio} da linha evolutiva'),
                     if (evolucao.evoluiuDe != null)
@@ -156,7 +238,6 @@ class TelaDetalhes extends StatelessWidget {
                     else
                       const Text('Não evolui (forma final)'),
                   ]),
-
                   _cartao(context, 'Dados de batalha', [
                     _linhaStatus('HP', batalha.hp),
                     _linhaStatus('Ataque', batalha.ataque),
@@ -165,7 +246,6 @@ class TelaDetalhes extends StatelessWidget {
                     _linhaStatus('Defesa especial', batalha.defesaEspecial),
                     _linhaStatus('Velocidade', batalha.velocidade),
                   ]),
-
                   _cartao(context, 'Habilidades', [
                     Wrap(
                       spacing: 8,

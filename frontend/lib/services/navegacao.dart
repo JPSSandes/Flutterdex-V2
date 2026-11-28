@@ -1,21 +1,20 @@
 import 'package:flutter/material.dart';
 
-import '../models/pokemon.dart';
 import '../screens/tela_detalhes.dart';
 import '../screens/tela_login.dart';
 
 class Navegacao {
   final GlobalKey<NavigatorState> chave = GlobalKey<NavigatorState>();
 
-  void abrirLogin() {
+  void abrirDetalhes(int id) {
     chave.currentState?.push(
-      MaterialPageRoute(builder: (context) => const TelaLogin()),
+      MaterialPageRoute(builder: (context) => TelaDetalhes(id: id)),
     );
   }
 
-  void abrirDetalhes(Pokemon pokemon) {
+  void abrirLogin() {
     chave.currentState?.push(
-      MaterialPageRoute(builder: (context) => TelaDetalhes(pokemon: pokemon)),
+      MaterialPageRoute(builder: (context) => const TelaLogin()),
     );
   }
 

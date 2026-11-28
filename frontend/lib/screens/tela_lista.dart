@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../models/pokemon.dart';
+import '../models/pagina_pokemons.dart';
 import '../services/navegacao.dart';
 import '../services/pokemon_service.dart';
 import '../services/sessao.dart';
@@ -60,17 +60,26 @@ class TelaLista extends StatelessWidget {
           ),
         ],
       ),
-      body: FutureBuilder<List<Pokemon>>(
-        future: PokemonService().buscarTodos(),
+      body: FutureBuilder<PaginaPokemons>(
+        future: PokemonService().buscarPagina(pagina: 1, tamanho: 50),
         builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
             return const Center(child: CircularProgressIndicator());
           }
           if (snapshot.hasError) {
-            return Center(child: Text('Erro: ${snapshot.error}'));
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(
+                  'Não foi possível carregar os pokémons.\n'
+                  'A API está ligada?\n\n${snapshot.error}',
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            );
           }
 
-          final todos = snapshot.data!;
+          final todos = snapshot.data!.itens;
 
           return Consumer<Sessao>(
             builder: (context, sessao, child) {
@@ -96,7 +105,6 @@ class TelaLista extends StatelessWidget {
                         ),
                       ),
                     ),
-
                   Expanded(
                     child: pokemons.isEmpty
                         ? const Center(
@@ -117,10 +125,15 @@ class TelaLista extends StatelessWidget {
 
                               return Card(
                                 child: ListTile(
-                                  leading: Image.asset(
+                                  leading: Image.network(
                                     pokemon.imagem,
                                     width: 56,
                                     height: 56,
+                                    errorBuilder: (context, erro, pilha) =>
+                                        const Icon(
+                                          Icons.broken_image,
+                                          size: 40,
+                                        ),
                                   ),
                                   title: Text(
                                     pokemon.nome,
@@ -144,7 +157,7 @@ class TelaLista extends StatelessWidget {
                                   ),
                                   onTap: () {
                                     context.read<Navegacao>().abrirDetalhes(
-                                      pokemon,
+                                      pokemon.id,
                                     );
                                   },
                                 ),
